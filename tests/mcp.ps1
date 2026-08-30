@@ -66,14 +66,14 @@ try {
     Initialize-Client $client
     $listed = Request $client 'tools/list'
     if ($listed.result.tools.name -notcontains 'dd_help') { throw 'Missing dd_help.' }
-    if ($listed.result.tools.Count -ne 12) { throw 'Tool catalog parity failed.' }
+    if ($listed.result.tools.Count -ne 11 -or $listed.result.tools.name -contains 'dd_launch') { throw 'Tool catalog parity failed.' }
     $help = Request $client 'tools/call' @{ name = 'dd_help' }
     if (-not $help.result.structuredContent.ok) { throw "CLI help failed: $($help | ConvertTo-Json -Depth 20)" }
     $client.process.StandardInput.WriteLine('{broken')
     if ((Read-Message $client).error.code -ne -32700) { throw 'Malformed JSON did not return a parse error.' }
     if ((Request $client ping).error) { throw 'Malformed input corrupted the session.' }
     if ((Request $client unknown).error.code -ne -32601) { throw 'Unknown methods must return method-not-found.' }
-    foreach ($name in @('dd_build','dd_test','dd_run','dd_launch','dd_command')) {
+    foreach ($name in @('dd_build','dd_test','dd_run','dd_command')) {
         $values = if ($name -eq 'dd_command') { @{ name = 'version' } } else { @{} }
         $blocked = Request $client 'tools/call' @{ name = $name; arguments = $values }
         if (-not $blocked.result.isError -or $blocked.result.content[0].text -notmatch 'execution is disabled') { throw "Missing execution gate for $name" }
@@ -193,22 +193,12 @@ try {
         $null = Call-Tool $client dd_build @{ project = 'app'; configuration = 'debug'; apps = @('app'); jobs = 2 } $false 180
         $tested = Call-Tool $client dd_test @{ project = 'app'; apps = @('app'); name = '^app_unit$' } $false 180
         if (@($tested.structuredContent.data.results | Where-Object status -eq 'tested').Count -ne 2 -or $client.progress -eq 0) { throw 'Native filtering or progress failed.' }
-        $run = Call-Tool $client dd_run @{ project = 'app'; target = 'app'; args = @('--help'); timeout = 10 } $false 120
+        $run = Call-Tool $client dd_run @{ project = 'app'; target = 'app'; args = @('--help') } $false 120
         if ($run.structuredContent.data.stdout -notmatch 'Usage: mcp-app') { throw 'Run argument forwarding failed.' }
         $run = Call-Tool $client dd_run @{ project = 'app'; target = 'app'; args = @('unknown'); timeout = 10 } $true 120
         if ($run.structuredContent.exitCode -ne 2) { throw 'Run lost the child exit code.' }
-        [IO.File]::WriteAllText((Join-Path $app 'src/main.cpp'), "#include <chrono>`n#include <thread>`nint main() { std::this_thread::sleep_for(std::chrono::minutes(2)); }`n")
-        $launched = Call-Tool $client dd_launch @{ project = 'app'; target = 'app' } $false 120
-        $applicationId = $launched.structuredContent.data.pid
-        if ($launched.structuredContent.data.status -ne 'started') { throw 'Launch did not report started.' }
     }
-} finally {
-    Close-Client $client
-    if ($applicationId) {
-        $application = Get-Process -Id $applicationId -ErrorAction Stop
-        try { if ($application.HasExited) { throw 'Application did not survive server exit.' }; $application.Kill($true); $application.WaitForExit() } finally { $application.Dispose() }
-    }
-}
+} finally { Close-Client $client }
 foreach ($version in @('2024-11-05','2099-01-01')) {
     $client = Start-Client
     try {
@@ -242,5 +232,5 @@ try {
     $blocked = Call-Tool $client dd_help @{} $true
     if ($blocked.content[0].text -notmatch 'linked') { throw 'Root replacement bypassed workspace checks.' }
 } finally { Close-Client $client }
-Write-Host 'PASS: PowerShell-only MCP protocol, all tools, typed commands, workspace boundaries, cancellation and requested native progress/launch checks.'
+Write-Host 'PASS: PowerShell-only MCP protocol, all tools, typed commands, workspace boundaries, cancellation and requested native progress/run checks.'
 exit 0

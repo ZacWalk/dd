@@ -1,16 +1,16 @@
 # Adopting dd in an existing application
 
-dd fits around a working CMake build without rewriting it. Keep application behaviour in
-CMake, presets and project-owned scripts; never fork the driver, and never run `init` in
-a populated repository. dd migrates nothing automatically.
+dd fits around a working CMake build without rewriting it, and migrates nothing
+automatically. Keep application behaviour in CMake, presets and project-owned scripts;
+never fork the driver, and never run `init` in a populated repository.
 
-1. Run `dd adopt --dry-run --project <folder>` from outside the application, so the
-   installed driver answers rather than a `dd.ps1` the application may already have. It
-   changes nothing, and reports the root's files, any declared dependencies, an existing
-   `dd.ps1` whose commands need review before it is replaced, and any declared URL that
+1. From outside the application, run `dd adopt --dry-run --project <folder>`, so the
+   installed driver answers rather than any `dd.ps1` the application has. It changes
+   nothing, and reports the root's files, declared dependencies, an existing `dd.ps1`
+   whose commands need review before it is replaced, and declared URLs that
    `CMakeLists.txt` also fetches.
 2. Vendor dd's `dd.ps1` and `.dd/` unchanged.
-3. Write a data-only [`dd.psd1`](cli.md#the-project-file) that names the application's own
+3. Write a data-only [`dd.psd1`](cli.md#the-project-file) naming the application's own
    presets, CMake targets and output paths; target IDs need not match executable names.
    Give a target a `test-label` if `--app` should select its tests, declare a library as
    `kind = 'library'` with `{libprefix}` and `{lib}` paths, and point
@@ -23,11 +23,11 @@ a populated repository. dd migrates nothing automatically.
 
 ## Optional Clang Static Analyzer pass
 
-The source checkout's `tools/analyze.ps1` scans sibling repositories that opt in with
-`.csa.psd1`, independently of `dd build` and the normal `.clang-tidy` checks. Run from
-an x64 Visual Studio developer shell with a full LLVM installation on `PATH`.
-The Visual Studio formatting-only LLVM component can omit the builtin `cpuid.h`
-needed by DirectXMath; install matching Clang resource headers if using that component.
+`tools/analyze.ps1`, in the source checkout, scans the sibling repositories that opt in
+with a `.csa.psd1`, independently of `dd build` and the normal `.clang-tidy` checks. Run
+it from an x64 Visual Studio developer shell with a full LLVM installation on `PATH`;
+Visual Studio's formatting-only LLVM component can lack the builtin `cpuid.h` that
+DirectXMath needs, so give it matching Clang resource headers.
 
 ```powershell
 .\dd\tools\analyze.ps1 -List
@@ -35,24 +35,24 @@ needed by DirectXMath; install matching Clang resource headers if using that com
 .\dd\tools\analyze.ps1 -Project libfiles -FilePattern '*decode_psd.cpp'
 ```
 
-`Build` in the manifest names a configured Ninja build with
-`CMAKE_EXPORT_COMPILE_COMMANDS=ON`; `Paths` lists Git pathspecs such as
-`@('src','tests',':!src/imported')`. Allow only owned sources and headers.
-The pass intersects those tracked files with the build database, never scans a
-dependency tree, and does not modify sources. Included SDK and dependency headers
-must still parse. Use `-BuildDir` with one project to analyze a different build.
-The printed output directory contains inputs, owned files absent from the build,
-per-file traces, deduplicated findings and exit codes. Parse failures fail the run;
-analyzer warnings are reported for review, not treated as build failures.
-`-ClangTidy` names a different `clang-tidy`, such as one that carries its own resource headers.
+- `.csa.psd1`'s `Build` names a configured Ninja build with
+  `CMAKE_EXPORT_COMPILE_COMMANDS=ON`; `Paths` lists Git pathspecs of owned sources and
+  headers only, such as `@('src','tests',':!src/imported')`.
+- Only those tracked files that are in the build database are analyzed; no dependency tree
+  is scanned and no source modified. Included SDK and dependency headers must still parse.
+- `-BuildDir` analyzes another build of one project; `-ClangTidy` names another
+  `clang-tidy`, such as one that carries its own resource headers.
+- The printed output directory holds the inputs, owned files absent from the build,
+  per-file traces, deduplicated findings and exit codes. Parse failures fail the run;
+  analyzer warnings are for review, not build failures.
 
-The pass runs every Clang Static Analyzer checker except four. Padding advice and the
-bounded-function advice are noise here. Enum casts outside the enumerators are how
-flag enums combine values by design, and floating-point loop counters step time and
-coordinates on purpose, as the shared `.clang-tidy` also allows.
+Every Clang Static Analyzer checker runs except four: padding and bounded-function advice
+(noise here), enum casts outside the enumerators (how flag enums combine values) and
+floating-point loop counters (which step time and coordinates on purpose, as the shared
+`.clang-tidy` also allows).
 
-`-Tidy` runs each project's own `.clang-tidy` checks over the same files instead, and
-reports every warning they raise in owned code.
+`-Tidy` instead runs each project's own `.clang-tidy` checks over the same files,
+reporting every warning in owned code.
 
 ## Phase presets
 
@@ -81,7 +81,6 @@ the manifest. A tree that configurations share - Ninja Multi-Config, a Visual St
 generator, or two mappings naming one directory - needs `clean both`: a
 single-configuration request never removes another configuration's files.
 
-`dd ide` configures only the declared `ide` preset, which must use a Visual Studio
-generator; dd invents no build directory and changes no generator. The scaffold's
-`windows-ide` preset leaves the generator to CMake's default, so an existing application
-should name the Visual Studio generator it supports.
+`dd ide` configures only the declared `ide` preset; dd invents no build directory and
+changes no generator. The scaffold's `windows-ide` preset leaves the generator to CMake's
+default, so an existing application should name the Visual Studio generator it supports.

@@ -45,10 +45,8 @@ if (-not @($listed.data.targets | Where-Object { $_.id -eq $example[0].id -and $
 if ($libraryMeta[0].platforms.Count -ne 2) { throw 'Library targets should support Windows and Linux.' }
 
 # Selection must refuse before configuring anything, so the failure is instant and clear.
-foreach ($verb in @('run', 'launch')) {
-    $refused = Check-DD @($verb, $library[0].id) 2
-    if (($refused.errors -join ' ') -notmatch 'library') { throw "$verb should explain that a library has no executable." }
-}
+$refused = Check-DD @('run', $library[0].id) 2
+if (($refused.errors -join ' ') -notmatch 'library') { throw 'run should explain that a library has no executable.' }
 
 $preview = Check-DD @('targets', '--vscode', '--dry-run')
 if (@($preview.data.added | Where-Object { $_.program -match 'applib' }).Count) { throw 'Library targets must not get debugger launch entries.' }
@@ -86,12 +84,10 @@ $original = [IO.File]::ReadAllText($manifestPath)
     )
 }
 '@)
-foreach ($verb in @('run', 'launch')) {
-    $refused = Check-DD @($verb) 2
-    $message = ($refused.errors -join ' ')
-    if ($message -notmatch 'no executable target') { throw "$verb in a library-only project must report that there is nothing to run: $message" }
-    if ($message -match 'Available: \.') { throw "$verb fell through to the multiple-targets branch with an empty list." }
-}
+$refused = Check-DD @('run') 2
+$message = ($refused.errors -join ' ')
+if ($message -notmatch 'no executable target') { throw "A library-only project must report that there is nothing to run: $message" }
+if ($message -match 'Available: \.') { throw 'run fell through to the multiple-targets branch with an empty list.' }
 [IO.File]::WriteAllText($manifestPath, $original)
 
 if ($Build) {
@@ -108,5 +104,5 @@ if ($Build) {
     $null = Check-DD @('test')
 }
 
-Write-Host "PASS: library scaffolding, two-target manifest, archive path macros, run/launch refusal and launch-entry exclusion. Fixture: $fixture"
+Write-Host "PASS: library scaffolding, two-target manifest, archive path macros, run refusal and debugger entry exclusion. Fixture: $fixture"
 exit 0
