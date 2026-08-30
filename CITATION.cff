@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+title: "dd: the Dynamic Dispatch Build System"
+message: "If you use this software, please cite it using the metadata from this file."
+type: software
+authors:
+  - given-names: "Zac"
+    family-names: "Walker"
+    alias: "ZacWalk"
+    website: "https://github.com/ZacWalk"
+repository-code: "https://github.com/ZacWalk/dd"
+abstract: >-
+  dd is a very simple package manager and build system for C and C++ projects,
+  written as a PowerShell script. It creates and builds GUI or CLI apps on
+  Windows, and CLI apps and static libraries on Windows and Linux. Underneath is
+  ordinary CMake, Ninja and the native compiler: dd sets up the compiler
+  environment, configures and builds both configurations, triages diagnostics by
+  file and by code, and runs the tests, behind the same commands in every
+  project.
+keywords:
+  - "build system"
+  - "package manager"
+  - "C"
+  - "C++"
+  - "CMake"
+  - "PowerShell"
+license: MIT

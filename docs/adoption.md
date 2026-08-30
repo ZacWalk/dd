@@ -44,6 +44,15 @@ must still parse. Use `-BuildDir` with one project to analyze a different build.
 The printed output directory contains inputs, owned files absent from the build,
 per-file traces, deduplicated findings and exit codes. Parse failures fail the run;
 analyzer warnings are reported for review, not treated as build failures.
+`-ClangTidy` names a different `clang-tidy`, such as one that carries its own resource headers.
+
+The pass runs every Clang Static Analyzer checker except four. Padding advice and the
+bounded-function advice are noise here. Enum casts outside the enumerators are how
+flag enums combine values by design, and floating-point loop counters step time and
+coordinates on purpose, as the shared `.clang-tidy` also allows.
+
+`-Tidy` runs each project's own `.clang-tidy` checks over the same files instead, and
+reports every warning they raise in owned code.
 
 ## Phase presets
 

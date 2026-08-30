@@ -8,7 +8,8 @@ param(
     [string]$ClangTidy = 'clang-tidy',
     [ValidateRange(1, 32)][int]$Jobs = 4,
     [string]$Output = (Join-Path ([IO.Path]::GetTempPath()) ("csa-" + [guid]::NewGuid())),
-    [switch]$List
+    [switch]$List,
+    [switch]$Tidy
 )
 $ErrorActionPreference = 'Stop'
 $Workspace = (Resolve-Path -LiteralPath $Workspace).Path
@@ -48,8 +49,10 @@ $tasks = foreach ($p in $projects) {
         ForEach-Object { [regex]::Escape(($_ -replace '\\','/')).Replace('/', '[\\/]') })
     $filter = if ($headers.Count) { '^(' + ($headers -join '|') + ')$' } else { '^$' }
     $config = Join-Path $projectOut 'config.json'
-    @{ Checks = '-*,clang-analyzer-*,-clang-analyzer-optin.performance.Padding,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling'
-       HeaderFilterRegex = $filter; SystemHeaders = $false } | ConvertTo-Json | Set-Content -LiteralPath $config
+    # -Tidy keeps the checks and options of the project's own .clang-tidy, found above each source.
+    $checks = if ($Tidy) { @{ InheritParentConfig = $true } } else {
+        @{ Checks = '-*,clang-analyzer-*,-clang-analyzer-optin.performance.Padding,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,-clang-analyzer-optin.core.EnumCastOutOfRange,-clang-analyzer-security.FloatLoopCounter' } }
+    $checks + @{ HeaderFilterRegex = $filter; SystemHeaders = $false } | ConvertTo-Json | Set-Content -LiteralPath $config
     Write-Host "$($p.Name): $($sources.Count) translation units"
     foreach ($s in $sources) {
         $name = [IO.Path]::GetRelativePath($p.FullName, $s) -replace '[\\/]','_'
@@ -69,9 +72,10 @@ $results = $tasks | ForEach-Object -Parallel {
     [pscustomobject]@{ Source=$_.Source; Exit=$rc; Log=$_.Log }
 } -ThrottleLimit $Jobs
 $results | Sort-Object Source | Export-Csv -LiteralPath (Join-Path $Output 'results.csv') -NoTypeInformation
-$findings = @(Select-String -LiteralPath $results.Log -Pattern '^(.*):\d+:\d+: warning: .+ \[clang-analyzer-[^]]+\]$' |
+$reported = if ($Tidy) { '[^]]+' } else { 'clang-analyzer-[^]]+' }
+$findings = @(Select-String -LiteralPath $results.Log -Pattern ('^(.*):\d+:\d+: warning: .+ \[' + $reported + '\]$') |
     Where-Object { $reportable.ContainsKey([IO.Path]::GetFullPath($_.Matches[0].Groups[1].Value)) } |
     ForEach-Object Line | Sort-Object -Unique)
 $findings | Set-Content -LiteralPath (Join-Path $Output 'findings.txt')
-Write-Host "$($results.Count) translation units; $($findings.Count) distinct analyzer diagnostics"
+Write-Host "$($results.Count) translation units; $($findings.Count) distinct $(if ($Tidy) { 'clang-tidy' } else { 'analyzer' }) diagnostics"
 if (@($results | Where-Object Exit -ne 0).Count) { throw "Analysis incomplete; see results.csv in $Output" }
