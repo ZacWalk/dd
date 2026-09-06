@@ -1,112 +1,79 @@
-# dd — the Dynamic Dispatch Build System
+# dd
 
-[![Build and test dd](https://github.com/ZacWalk/dd/actions/workflows/ci.yml/badge.svg)](https://github.com/ZacWalk/dd/actions/workflows/ci.yml)
+`dd` is no longer a standalone or vendored build framework. Instead, each of my C and C++ repositories carries its own small, self-contained wrapper scripts — `./dd` on Linux and macOS, and `dd.ps1` on Windows — that drive standard `CMakePresets.json`, CMake, and CTest directly.
 
-**Create and build C and C++ projects: GUI or CLI apps on Windows, CLI apps and static libraries on Windows and Linux.**
+The previous PowerShell framework remains in this repository's Git history if you ever need to refer to it.
 
-DD is a very simple package manager and build system - really just a PowerShell script -
-that I use for my C++ projects.
+## How it works
 
-Underneath is ordinary CMake, Ninja and the native compiler. Behind the same commands in
-every project, dd sets up the compiler environment, configures and builds both
-configurations, triages diagnostics by file and by code while keeping the full log, and
-runs the tests. Each project vendors the driver as `dd.ps1` and `.dd/`, like `gradlew`,
-with its settings in `dd.psd1` and its dependency pins in `cmake/dd-dependencies.json`;
-CMake keeps the build graph.
-
-```powershell
-mkdir my-app
-cd my-app
-dd init         # Choose GUI, CLI or library; scaffold in this folder
-dd toolchain    # Install missing compiler and build tools when needed
-dd build
-```
-
-A clone needs no launcher; its vendored driver runs directly:
-
-```powershell
-pwsh -NoProfile -File ./dd.ps1 dep install
-pwsh -NoProfile -File ./dd.ps1 toolchain
-pwsh -NoProfile -File ./dd.ps1 build
-```
-
-## Bootstrap
-
-In **PowerShell 7.4+** (`pwsh`), with Git installed:
-
-```powershell
-irm "https://raw.githubusercontent.com/ZacWalk/dd/main/bootstrap.ps1" | iex
-```
-
-This downloads and immediately runs [bootstrap.ps1](bootstrap.ps1), so review it first. It
-verifies the checksums of the latest published release and installs it - the launcher and
-templates, not a compiler or an app - then asks before adding `dd` to your PowerShell
-profile; declined, the installed driver still runs directly. Options and checks:
-[implementation.md](docs/implementation.md#releases-and-bootstrap).
-
-dd downloads itself only from [github.com/ZacWalk/dd](https://github.com/ZacWalk/dd) and
-compilers and tools only from the OS package providers; dynamicdispatch.org is not a
-download source.
-
-## Try the source checkout
-
-```powershell
-pwsh -NoProfile -File ./tools/prepare.ps1
-pwsh -NoProfile -File ./dd.ps1 help --json
-```
-
-`prepare` validates the runtime and the `dd.psd1` template offline; it installs no
-compiler and modifies no profile. To create an app, run
-`pwsh -NoProfile -File ./dd.ps1 init --project <folder>` on an empty folder outside this
-Git working tree.
-
-## Requirements
-
-PowerShell 7.4+ and Git, on x64 Windows or Linux:
-
-| Host | Toolchain | Projects |
+| Layer | Files | Role |
 | --- | --- | --- |
-| Windows 10 or 11 | MSVC and the Windows SDK, CMake and Ninja, through `winget` | GUI, CLI, library |
-| Ubuntu, including WSL 2 | GCC, CMake and Ninja, through apt | CLI, library |
+| **Unix entry script** | `./dd` | Small POSIX `/bin/sh` dispatcher (no PowerShell dependency) that detects Linux or macOS and runs `cmake --preset`, `cmake --build --preset`, and `ctest --preset`. |
+| **Windows entry script** | `dd.ps1` | Self-contained PowerShell script (compatible with Windows PowerShell 5.1 and PowerShell 7+) that locates Visual Studio via `vswhere.exe`, loads `vcvarsall.bat` for the host architecture (`x64`/`arm64`), and invokes `cmake`, `ctest`, or project scripts. |
+| **Build & test graph** | `CMakeLists.txt`, `CMakePresets.json` | Owns configure, build (Ninja with `-k 0`), and CTest presets. |
+| **Pinned dependencies** | `cmake/dependencies.cmake`, `cmake/dd-dependencies.json` | Pure-CMake `FetchContent`/`ExternalProject` pins (full Git commits or SHA-256-verified HTTPS archives), with an optional `DD_SIBLINGS` toggle to build local sibling checkouts during development. |
+| **Repo-specific tools** | `tools/*.py`, `tools/*.ps1` | Cross-platform helpers in Python and Windows-only packaging/release scripts in PowerShell, called directly from `dd` / `dd.ps1` with no config file or plugin protocol. |
 
-`dd init` needs no compiler; `dd toolchain` installs what is missing and `dd doctor`
-reports it without changing anything ([toolchain.md](docs/toolchain.md)). On other Linux
-distributions, install the tools by hand. macOS, Linux GUI apps and ARM64 or 32-bit x86
-targets are not supported, and dd's commands and file formats can still change between
-releases.
+## Common commands
 
-## Documentation
+Running `./dd` or `.\dd.ps1` (or `dd` with the profile helper below) with no arguments prints the commands available in that repository.
 
-| Document | Subject |
+| Command | Action |
 | --- | --- |
-| [docs/cli.md](docs/cli.md) | Commands, options and results; `dd init` and its scaffolds; the `dd.psd1` project file |
-| [docs/toolchain.md](docs/toolchain.md) | Native toolchains: requirements, `dd toolchain` and the MSVC environment |
-| [docs/dependencies.md](docs/dependencies.md) | Pinned CMake dependencies and `dd dep` |
-| [docs/extensions.md](docs/extensions.md) | Project commands declared in `dd.psd1` |
-| [docs/adoption.md](docs/adoption.md) | Adopting dd in an existing application; the optional static analyzer pass |
-| [docs/mcp.md](docs/mcp.md) | The MCP server |
-| [docs/implementation.md](docs/implementation.md) | How the driver works, and how releases are made |
-| [docs/design.md](docs/design.md) | The problem, goals and decisions behind dd |
+| `dd` / `dd help` | Print the commands available in the current repository |
+| `dd build` | Configure and build Debug and Release |
+| `dd debug` / `dd release` | Configure and build a single configuration |
+| `dd test` | Build and run CTest for Debug and Release |
+| `dd test-debug` / `dd test-release` | Build and run CTest for a single configuration |
+| `dd run [args...]` | Build Release and run the default executable (apps and CLIs) |
+| `dd clean` | Remove build directories for the current OS |
+| `dd fmt` | Run `clang-format` on repository sources |
+| `dd env` | *(Windows)* Import the MSVC toolchain environment into the current shell |
+| `dd ide` | *(Windows, where configured)* Generate the Visual Studio solution preset |
 
-## Developing dd
+Extra arguments pass straight through to `cmake --build`, `ctest`, or the launched binary. Repositories with custom workflows (packaging, benchmarking, help checks, layout tests, etc.) add them directly to their script's `case`/`switch`.
+
+CI can run the same wrappers, with the configuration and test labels chosen by each repository's workflow.
+
+## Windows PowerShell profile helper
+
+To run `dd` from any directory inside a repository without typing `.\dd.ps1` — and to let `dd env` dot-source the MSVC environment into your current shell — add this function to your `$PROFILE`:
 
 ```powershell
-pwsh -NoProfile -File ./tools/prepare.ps1
-pwsh -NoProfile -File ./tests/verify.ps1
+function dd {
+    $dir = (Get-Location).Path
+    $driver = $null
+    while ($dir) {
+        $candidate = Join-Path $dir 'dd.ps1'
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) { $driver = $candidate; break }
+        $parent = Split-Path $dir
+        if ($parent -eq $dir) { break }
+        $dir = $parent
+    }
+
+    if (-not $driver) {
+        Write-Host 'No dd.ps1 found in this directory or any parent directory.'
+        $children = Get-ChildItem -Directory -ErrorAction SilentlyContinue |
+            Where-Object { Test-Path (Join-Path $_.FullName 'dd.ps1') } |
+            Select-Object -ExpandProperty Name
+        if ($children) {
+            Write-Host "`nProjects here:"
+            $children | ForEach-Object { Write-Host "  $_" }
+            Write-Host "`nRun inside a project folder, e.g.: cd $($children[0]); dd"
+        }
+        return
+    }
+
+    if ($args.Count -gt 0 -and $args[0] -eq 'env') {
+        . $driver env
+        return
+    }
+
+    & $driver @args
+}
 ```
 
-- `verify.ps1` runs the regression scripts in `tests/` in order - on Windows also the
-  compiler-environment check and the GUI check, which opens windows - in a temp directory
-  of its own, kept when a script fails. It fails on a script it does not list.
-- Each script also runs alone; `tests/mcp.ps1 -ProtocolOnly` checks the MCP protocol
-  without building.
-- Run the Linux tests natively: on Ubuntu, or in WSL from the Linux filesystem rather than
-  a mounted Windows drive.
-- The suite never runs `dd toolchain --yes` or downloads a real release; check those on a
-  disposable machine.
-- CI runs both commands on Windows and Ubuntu, then `tools/package.ps1` and
-  `tests/ci-exit.ps1`, which checks runner exit codes, the packaged release and bootstrap.
+## Repositories using this approach
 
-## Licence
-
-[MIT](LICENSE). Every project that vendors dd carries the same licence in `.dd/LICENSE`.
+- **Libraries & compilers:** [ddc](https://github.com/ZacWalk/ddc), [lib64](https://github.com/ZacWalk/lib64), [libdesktop](https://github.com/ZacWalk/libdesktop), [libdos](https://github.com/ZacWalk/libdos), [libfiles](https://github.com/ZacWalk/libfiles), [libmug](https://github.com/ZacWalk/libmug)
+- **Applications & benchmarks:** [diffractor](https://github.com/ZacWalk/diffractor), [ergo-active](https://github.com/ZacWalk/ergo-active), [fast-draw](https://github.com/ZacWalk/fast-draw), [imagewalker](https://github.com/ZacWalk/imagewalker), [low-ban](https://github.com/ZacWalk/low-ban), [potato](https://github.com/ZacWalk/potato), [rethinkify](https://github.com/ZacWalk/rethinkify), [stuntcarracer](https://github.com/ZacWalk/stuntcarracer), [sys-mate](https://github.com/ZacWalk/sys-mate), [vector-experiments](https://github.com/ZacWalk/vector-experiments), [zpilot](https://github.com/ZacWalk/zpilot)

@@ -1,5 +1,0 @@
-dist/
-build/
-tmp/
-.test-output/
-*.nupkg
