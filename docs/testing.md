@@ -135,7 +135,9 @@ dump: C:\build\out\scan-tests-crash-4242.dmp
 ## Sanitizers and analysis
 
 - **`dd asan`** builds the tests with AddressSanitizer and runs them; on GCC, UndefinedBehaviorSanitizer runs beside it
-  and is fatal. An arena poisons what it has not handed out ([memory.md](memory.md#arenas-scratch)).
+  and is fatal. An arena poisons what it has not handed out ([memory.md](memory.md#arenas-scratch)). CI does not run it:
+  run it before pushing, on Windows and, where the repository builds there, on Linux or in WSL
+  ([build.md](build.md#what-ci-checks)).
 - **There is no ThreadSanitizer build**: a change to locks or atomics is reviewed against
   [threads.md](threads.md#locks), and run under AddressSanitizer with the tests that drive it.
 - **Static analysis** is in [build.md](build.md#analysis).

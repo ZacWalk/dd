@@ -24,7 +24,8 @@ host.
 | `dd env` | (Windows) brings the MSVC environment into the current shell |
 
 Arguments after the command pass through to `cmake --build`, `ctest` or the program. A repository adds its own
-commands - packaging, benchmarks, downloads - to its script, and `dd help` lists them. CI runs the same wrappers.
+commands - packaging, benchmarks, downloads - to its script, and `dd help` lists them. CI runs the same wrappers
+([what it checks](#what-ci-checks)).
 
 `dd vs` just opens the folder. With **C++ CMake tools for Windows** installed, Visual Studio configures the project
 itself from `CMakeLists.txt` and `CMakePresets.json`; the wrapper generates no solution or project files.
@@ -72,6 +73,13 @@ function dd {
 - **Release builds are compiled for speed, never for size**: MSVC's `/O2` with `/Ob2` for C and C++, set at the top
   level before any library is added - a preset that builds `RelWithDebInfo` for its PDBs replaces that configuration's
   `/Ob1` - and GCC's `-O3`. `/GL` is used where it measured faster; libmug's kernels measured slower and opt out.
+- **An application that opens files from anywhere ships with Control Flow Guard**: `/guard:cf` for the compiler, its
+  libraries included, **and for the linker**, without which the compiled checks do nothing. `dumpbin /loadconfig` shows
+  a non-zero `Guard CF function count` when it is on. Diffractor's and ImageWalker 3.0's Release builds have it.
+- **`/guard:cf` with `/GL` links with `/LTCG`, never `/LTCG:incremental`**, which can leave assembled functions out of
+  the guard's table: a checked call to one then ends the program, however valid it is. A non-zero count does not show
+  the table is complete; Diffractor's
+  [check_cfg_targets.py](../../diffractor/tools/check_cfg_targets.py) reads an x64 program and fails on an omission.
 - **Debug and test builds** use what serves them.
 
 ## Formatting
@@ -123,15 +131,34 @@ for the Windows it runs on. ImageWalker's Legacy Collection keeps one setup that
 
 A change is done when:
 
-1. **It builds without a warning**, Debug and Release, with each compiler the repository's CI uses, and `dd fmt` leaves
+1. **It builds without a warning**, Debug and Release, with each compiler the repository supports, and `dd fmt` leaves
    it as it is.
-2. **Its tests pass under the sanitizers**: AddressSanitizer, and fatal UndefinedBehaviorSanitizer under GCC.
+2. **Its tests pass under the sanitizers**: AddressSanitizer, and fatal UndefinedBehaviorSanitizer under GCC. CI does
+   not run them ([below](#what-ci-checks)).
 3. **Nothing leaks**: every tally ends at zero, and a new call that allocates has a refusal sweep
    ([testing.md](testing.md#allocation)).
 4. **The analyzers are clean** on what it touched.
 5. **The rules hold**: `alloc-sites` and `dd-h` pass, and the change adds no macro, no `goto`, no `#if` outside a fenced
    file, and no cast [c.md](c.md) would not write.
 6. **A library's consumers build and pass** against it, through `DD_SIBLINGS`, and an API change has updated them.
+
+## What CI checks
+
+CI makes **one Release build per platform** and runs its headless tests: on a push to the default branch, on a pull
+request, and on demand. A platform is an operating system and a processor the repository supports, with one compiler.
+A newer push cancels the run before it.
+
+Everything longer is run locally, before pushing:
+
+| Check | Command |
+| --- | --- |
+| Debug | `.\dd.ps1 build`, `.\dd.ps1 test-debug` |
+| AddressSanitizer, MSVC | `.\dd.ps1 asan` |
+| AddressSanitizer and UBSan, GCC | `./dd asan` on Linux or in WSL, for a repository that builds there |
+| Static analysis | `pwsh tools/analyze.ps1 -Project <repo>` ([analysis](#analysis)) |
+| x86, the Store build, a second compiler, emulators, long runs | the repository's `AGENTS.md` |
+
+Do not add a sanitizer, a Debug build or a second compiler to a workflow; add it to the repository's `AGENTS.md`.
 
 ## Where this lives
 
