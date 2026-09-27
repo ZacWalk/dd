@@ -21,7 +21,7 @@ there. What holds across them is in these documents.
 | [diffractor](https://github.com/ZacWalk/diffractor) | a photo, video and audio organizer | `df_` |
 | [imagewalker](https://github.com/ZacWalk/imagewalker) | an image browser and viewer: 3.0, and the preserved 1.0 and 2.x | `iw3_`, `iw_` |
 | [potato](https://github.com/ZacWalk/potato) | a sample browser, on its own HTML and CSS engine | `pt_`, engine `wv_` |
-| [rethinkify](https://github.com/ZacWalk/rethinkify) | a code reviewer, navigator and editor | `rt_` |
+| [rethinkify](https://github.com/ZacWalk/rethinkify) | a fast, simple code browser | `rt_` |
 | [fast-draw](https://github.com/ZacWalk/fast-draw) | a vector drawing app for diagrams and sketches | `fd_` |
 | [low-ban](https://github.com/ZacWalk/low-ban) | an experiment in keeping faces readable on a 20 kbit/s video call | `lb_` |
 | [sys-mate](https://github.com/ZacWalk/sys-mate) | a system monitor | `sm_` |
