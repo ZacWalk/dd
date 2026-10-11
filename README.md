@@ -17,6 +17,7 @@ This tree targets dd 0.4.0. The shared header is at `DD_H` 4.
 | [dd-h.md](docs/dd-h.md) | what dd.h defines, its rules, and how it changes |
 | [apps.md](docs/apps.md) | an application on libdesktop: the run, views, events, binding, commands and agent mode |
 | [build.md](docs/build.md) | the `dd` wrappers, dependencies, flags, formatting, the checks, analysis, and checking a change |
+| [release.md](docs/release.md) | building, signing, packing and publishing the applications |
 | [testing.md](docs/testing.md) | the test runner, allocation tallies, what a test may touch, and proving a test |
 | [docs.md](docs/docs.md) | what each repository's Markdown holds, and its rules |
 

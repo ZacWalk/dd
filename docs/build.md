@@ -127,6 +127,8 @@ setup and a portable ZIP of its own, the 64-bit build's under the names earlier 
 build's ending in `-x86`. Each setup installs on its own Windows alone, and an application's updater fetches the one
 for the Windows it runs on. ImageWalker's Legacy Collection keeps one setup that carries both builds.
 
+[release.md](release.md) says how the packages are made and published.
+
 ## Checking a change
 
 A change is done when:

@@ -1,0 +1,143 @@
+{
+  "sys-mate": {
+    "name": "SysMate",
+    "description": "A lightweight system monitor: live resource usage, processes, network connections, windows, startup apps and cleanup.",
+    "preset": "release",
+    "exes": { "exe/sys-mate-64.exe": "sys-mate-64.exe" },
+    "setup": {
+      "name": "SysMate",
+      "key": "SysMate",
+      "exe": "sys-mate-64.exe",
+      "icon": "src/res/sys-mate.ico",
+      "stem": "sysmate",
+      "exitHint": "choose Exit from its menu",
+      "dataFiles": [
+        "$LOCALAPPDATA\\SysMate\\sysmate.ini",
+        "$LOCALAPPDATA\\SysMate\\sysmate.log",
+        "$LOCALAPPDATA\\SysMate\\sysmate.previous.log"
+      ],
+      "dataFolders": [ "$LOCALAPPDATA\\SysMate" ],
+      "dataKey": "Software\\SysMate"
+    }
+  },
+  "ergo-active": {
+    "name": "ergo-active",
+    "description": "A small break reminder that sits in the tray, watches keyboard and mouse activity and reminds you to take regular breaks.",
+    "preset": "release",
+    "exes": { "exe/ergo-active-64.exe": "ergo-active-64.exe" },
+    "setup": {
+      "name": "ergo-active",
+      "key": "ergo-active",
+      "exe": "ergo-active-64.exe",
+      "icon": "src/res/ergo-active.ico",
+      "stem": "ergo-active",
+      "startup": true,
+      "exitHint": "right-click its icon in the notification area and choose Exit",
+      "dataFiles": [
+        "$APPDATA\\ergo-active\\history.csv",
+        "$APPDATA\\ergo-active\\usage.dat",
+        "$LOCALAPPDATA\\ergo-active\\ergo-active.ini",
+        "$LOCALAPPDATA\\ergo-active\\ergo-active.log",
+        "$LOCALAPPDATA\\ergo-active\\ergo-active.previous.log"
+      ],
+      "dataFolders": [ "$APPDATA\\ergo-active", "$LOCALAPPDATA\\ergo-active" ],
+      "dataKey": "Software\\ergo-active"
+    }
+  },
+  "potato": {
+    "name": "Potato",
+    "description": "A sample web browser with an HTML and CSS engine written from scratch. It does not run JavaScript.",
+    "preset": "release",
+    "exes": { "Exe/potato-64.exe": "potato-64.exe" },
+    "licenses": { "docs/fluentui-icons-license.txt": "FluentSystemIcons.txt" }
+  },
+  "zpilot": {
+    "name": "zpilot",
+    "description": "A gravity-and-thrust cave flyer in the spirit of Thrust and XPilot.",
+    "preset": "release",
+    "exes": { "build/release/zpilot.exe": "zpilot.exe" }
+  },
+  "fast-draw": {
+    "name": "fast-draw",
+    "description": "A small, fast vector drawing app for system diagrams and quick sketches.",
+    "preset": "x64-release",
+    "exes": { "build/x64-release/fast-draw.exe": "fast-draw.exe" }
+  },
+  "low-ban": {
+    "name": "low-ban",
+    "description": "A desktop experiment in keeping facial expressions readable in a 20 kbit/s video call.",
+    "preset": "release",
+    "exes": { "exe/low-ban-64.exe": "low-ban-64.exe" }
+  },
+  "price-app": {
+    "name": "Alpha Experiments",
+    "description": "Trains and replays reinforcement-learning trading agents on historical prices. An experiment, not trading advice.",
+    "preset": "release",
+    "exes": {
+      "exe/app.exe": "price-app.exe",
+      "exe/cli.exe": "price-app-cli.exe",
+      "exe/alpaca.exe": "price-app-alpaca.exe"
+    },
+    "licenses": { "THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md" },
+    "run": [
+      "price-app.exe         the experiment viewer (the documents call it app.exe)",
+      "price-app-cli.exe     the command line; run it from a terminal (cli.exe)",
+      "price-app-alpaca.exe  the Alpaca market data viewer (alpaca.exe)"
+    ]
+  },
+  "llmcpu": {
+    "repo": "libnncpu",
+    "name": "llmcpu",
+    "description": "Runs large language models (Gemma, Llama and Qwen, from GGUF files) on an ordinary CPU, offline.",
+    "preset": "windows-release",
+    "versionPattern": "set\\(LLMCPU_VERSION\\s+([\\d.]+)",
+    "exes": { "exe/llmcpu.exe": "llmcpu.exe" },
+    "run": [ "llmcpu.exe is a command-line program: run it from a terminal, with no arguments for its usage.",
+             "It needs a processor with AVX2, FMA and F16C." ]
+  },
+  "ddc": {
+    "name": "ddc",
+    "description": "An optimising C compiler for 64-bit Windows and 16-bit DOS.",
+    "preset": "windows-release",
+    "testLabel": "ddc",
+    "exes": { "build/x64-windows/release/bin/ddc.exe": "ddc.exe" },
+    "run": [ "ddc.exe is a command-line program: run it from a terminal, with --help for its options.",
+             "It ships no standard library headers. Building Windows programs needs the MSVC build tools and the",
+             "Windows SDK: run it from an x64 Native Tools prompt. DOS programs need no other tools." ]
+  },
+  "libdos": {
+    "name": "libdos",
+    "description": "A DOS emulator: demu (command line and debugger), dui (windowed) and dimg (disk images).",
+    "preset": "release",
+    "zipName": "libdos-v{version}-win-x64",
+    "zipHash": true,
+    "exes": { "exe/demu.exe": "demu.exe", "exe/dimg.exe": "dimg.exe", "exe/dui.exe": "dui.exe" },
+    "files": {
+      "LICENSE": "LICENSE", "NOTICE.md": "NOTICE.md", "README.md": "README.md",
+      "docs/*.md": "docs/", "docs/screenshot.png": "docs/"
+    },
+    "run": [ "dui.exe    the emulator in a window",
+             "demu.exe   the emulator and debugger; run it from a terminal",
+             "dimg.exe   the disk image tool; run it from a terminal" ]
+  },
+  "app8bit": {
+    "repo": "lib64",
+    "name": "app8bit",
+    "description": "A small Commodore 64 with open-source ROMs built in.",
+    "preset": "release",
+    "options": [ "-DLIB64_APPS=ON" ],
+    "exes": { "bin/app8bit64r.exe": "app8bit.exe" },
+    "installTo": "Licenses",
+    "installFrom": "share/lib64",
+    "files": { "docs/app.md": "docs/" }
+  },
+  "rethinkify": {
+    "name": "Rethinkify",
+    "description": "A fast, simple code browser for reading code and the changes an AI agent proposes.",
+    "url": "https://rethinkify.com",
+    "preset": "release",
+    "exes": { "exe/rethinkify-64.exe": "rethinkify-64.exe" },
+    "licenses": { "packaging/FluentSystemIcons-LICENSE.txt": "FluentSystemIcons.txt" },
+    "cpack": "rethinkify-{version}-windows-x64-setup.exe"
+  }
+}
