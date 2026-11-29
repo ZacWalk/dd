@@ -107,7 +107,50 @@ Archives extract with the current time, not their own, so a recipe that keeps on
 directory across pins rebuilds what it compiled from the old archive. A
 `FETCHCONTENT_SOURCE_DIR_<NAME>` override of a `fetchcontent` or `externalproject` entry
 is refused, because it would bypass the pin: a recipe that builds from a local checkout
-declares `application`.
+declares `application`, or the declaration names a sibling.
+
+## Sibling checkouts
+
+A developer who works on a library and an application together keeps the library's checkout
+beside the application's. A Git declaration may name that folder, one level up and no further:
+
+```json
+"libdesktop": {
+  "url": "https://github.com/ZacWalk/libdesktop.git",
+  "commit": "d172a12c6e3df0831a641133b96d073559a99db5",
+  "method": "fetchcontent",
+  "sibling": "../libdesktop"
+}
+```
+
+A project that turns on `DD_SIBLINGS` builds such a dependency from the sibling, its HEAD and
+local edits included, wherever that folder holds a `CMakeLists.txt`, and says so while
+configuring: `dd: libdesktop builds from the sibling checkout ..., not its pin ...`. A clone
+without the sibling, or a configure with `-DDD_SIBLINGS=OFF`, builds the pin. The pin stays
+recorded either way, so a green sibling build proves nothing about it.
+
+`DD_SIBLINGS` is the project's own option, declared before it includes `.dd/dependencies.cmake`:
+
+```cmake
+option(DD_SIBLINGS "Build a dependency from the sibling checkout its declaration names, where one exists" ON)
+```
+
+dd never declares it, so including dd's file - from the project or from a dependency that
+vendors dd - caches no value for it, and a build tree configured before the project turned it
+on follows the project once it does.
+
+- `dd_dependency_arguments` answers `SOURCE_DIR <sibling>` in place of the Git arguments, so an
+  `application` recipe takes the sibling with no code of its own.
+- `dd_load_dependencies` builds a sibling where it lies, into `_deps/<name>-sibling-build`,
+  and never fingerprints it, holds it to the pin, or counts it as a cached source to protect.
+- `dd dep list` reports each declaration's `sibling` and whether it is present
+  (`siblingPresent`); an archive cannot have one, and any other spelling than `../FOLDER` is an
+  error.
+- A build tree configured before its project declared the sibling may still hold a
+  `FETCHCONTENT_SOURCE_DIR_<NAME>` naming that checkout. Whether the sibling builds is
+  `DD_SIBLINGS`' decision, so `dd_dependency_arguments` forgets that override, for an
+  `application` recipe too; `dd_load_dependencies` refuses an override naming anything else,
+  as before.
 
 ## Caches and safety
 
