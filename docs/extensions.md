@@ -72,17 +72,16 @@ dd my-command --label=
 ```
 
 Every value is named, booleans as `true` or `false`; `--key=value` keeps an empty string
-or a value that starts with `--`. Custom options follow the command name, while
-`--project`, `--json` and `--non-interactive` may precede it. Positional arguments and
-`--` are refused, and nothing is ever evaluated as shell text.
+or a value that starts with `--`. Custom options follow the command name; `--project`,
+`--json` and `--non-interactive` may precede it. Positional arguments and `--` are
+refused, and nothing is ever evaluated as shell text.
 
 ## Confirmation and previews
 
-A `write` command needs `--yes` in automation; interactively dd asks first, and JSON
-output, CI and redirected input never prompt. A `read` command runs unprompted.
-`--dry-run` runs the script with `dryRun` set only if it declares `supports-dry-run`;
-otherwise it fails without running anything. `dd help <name>` inspects a command without
-executing it.
+A `read` command runs unprompted. A `write` command needs `--yes` in automation;
+interactively dd asks first, but JSON output, CI and redirected input never prompt.
+`--dry-run` runs the script with `dryRun` set only if it declares `supports-dry-run`, and
+otherwise fails without running anything.
 
 ## Script protocol
 
@@ -122,13 +121,10 @@ and `log`.
 
 ## Trust
 
-Scripts are not sandboxed. They run with the user's permissions and can reach files and
+Scripts are not sandboxed: they run with the user's permissions and can reach files and
 the network outside the project. Path checks constrain what dd invokes and reports, not
 what a script does, and `effects` and `supports-dry-run` are the author's claims, not
-guarantees.
-
-On the command line `dd <name>` runs a declared script directly: a `write` command asks
-or needs `--yes`, but a `read` command runs unprompted, like a package manager's lifecycle
-script. Read `dd.psd1` and the scripts it names before running dd in a repository you did
-not write. MCP mode runs no project script, not even a preview, without
+guarantees. On the command line a `read` command runs unprompted, like a package manager's
+lifecycle script, so read `dd.psd1` and the scripts it names before running dd in a
+repository you did not write. MCP mode runs no project script, not even a preview, without
 `--allow-execution` ([mcp.md](mcp.md#start-and-trust)).

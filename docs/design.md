@@ -8,7 +8,7 @@ Why dd is built the way it is. What it does is in the documents the
 I maintain several open-source C++ Windows applications. The barrier to contributing is
 not the code — it is **getting a build to work at all**. Contributors are mostly Linux or
 macOS developers who know C++ well and Windows tooling not at all, and a first-time
-contributor has to know, without being told:
+contributor has to know, unprompted:
 
 - which Visual Studio edition and components to install, and that Build Tools is enough;
 - that `cl.exe` exists only inside a `vcvars64.bat` environment;
@@ -18,7 +18,7 @@ contributor has to know, without being told:
   compiler that no longer exists;
 - how to tell a real error from the several hundred warnings printed above it.
 
-Every one of those is a place a contributor gives up. None of them is interesting.
+Each is a place a contributor gives up, and none is interesting.
 
 ## Goals
 
@@ -43,33 +43,33 @@ Every one of those is a place a contributor gives up. None of them is interestin
 
 ## Decisions
 
-1. **Native toolchains.** MSVC on Windows and GCC on Linux, located and driven by dd rather
-   than shipped: the Microsoft toolchain is not redistributable, and the GUI template and
-   applications that use ATL or MFC need it ([toolchain.md](toolchain.md)).
+1. **Native toolchains.** dd locates and drives MSVC on Windows and GCC on Linux rather
+   than shipping them: the Microsoft toolchain is not redistributable, and the GUI
+   template and applications that use ATL or MFC need it ([toolchain.md](toolchain.md)).
 2. **A vendored driver, like `gradlew`.** Each project commits `dd.ps1` and `.dd/`, so a
-   clone needs no dd installation, and the copy records the driver the project was
-   verified with. The cost is one copy per repository, updated by a reviewed change.
+   clone needs no dd installation and the copy records the driver the project was verified
+   with. The cost is one copy per repository, updated by a reviewed change.
 3. **Settings in a PowerShell data file.** `Import-PowerShellDataFile` is native on every
    host, allows comments and runs no code, so there is no parser to ship. Machine data -
    pins, presets, results - stays JSON ([cli.md](cli.md#the-project-file)).
-4. **CMake keeps the build.** Projects own `CMakeLists.txt` and `CMakePresets.json`, and dd
-   contributes what surrounds them: replacing working builds buys nothing and risks
+4. **CMake keeps the build.** Projects own `CMakeLists.txt` and `CMakePresets.json`; dd
+   contributes what surrounds them. Replacing working builds buys nothing and risks
    everything.
-5. **Diagnostic triage is a feature.** A build that prints 800 warnings says nothing;
-   grouped by file they show where the work is - a header included everywhere can account
+5. **Diagnostic triage is a feature.** A build that prints 800 warnings says nothing.
+   Grouped by file they show where the work is - a header included everywhere can account
    for hundreds of lines - and grouped by code what kind it is - hundreds of one code are
    usually one declaration. dd summarizes by default and keeps the log
    ([implementation.md](implementation.md#configure-and-build)).
 6. **Tests follow the application type.** CLI checks never need a desktop. A GUI app often
    has no meaningful command line, so starting, opening a window, staying up and leaving
    no crash report is its real regression signal ([cli.md](cli.md#building-and-testing)).
-7. **Platform-named build trees.** `build/<platform>/<configuration>` keeps Windows and WSL
-   from sharing incompatible CMake caches.
+7. **Platform-named build trees.** `build/<platform>/<configuration>` keeps Windows and
+   WSL from sharing incompatible CMake caches.
 8. **CMake acquires dependencies.** dd edits pins in one JSON file, which PowerShell and
    CMake both read natively and which is both list and lock; FetchContent and
    ExternalProject fetch and build ([dependencies.md](dependencies.md)).
 9. **Scaffolding is not provisioning.** `init` writes a project and installs nothing;
-   `toolchain` installs tools and writes no source, and either can run first. A library
+   `toolchain` installs tools and writes no source; either can run first. A library
    scaffold includes an example CLI, so the repository is runnable and testable from its
    first build ([cli.md](cli.md#initialization)).
 10. **A user-level launcher.** Bootstrap installs verified releases side by side and edits

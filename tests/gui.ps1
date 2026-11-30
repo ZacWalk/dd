@@ -38,24 +38,11 @@ target_link_libraries(editor PRIVATE libdesktop::ui)
 '@)
 $output = & pwsh -NoProfile -File (Join-Path $root 'dd.ps1') test --project $workspace --json
 if ($LASTEXITCODE -or @(($output | ConvertFrom-Json).data.results | Where-Object status -eq 'passed').Count -ne 4) { throw "Multi-app GUI tests failed: $output" }
-$output = & pwsh -NoProfile -File (Join-Path $root 'dd.ps1') launch editor --project $workspace --json
-if ($LASTEXITCODE) { throw "GUI launch failed: $output" }
-$launched = ($output | ConvertFrom-Json).data
-$process = Get-Process -Id $launched.pid -ErrorAction Stop
-try {
-	if ($launched.executable -notmatch 'picture-editor.exe$') { throw 'Launch confused app IDs with binary names.' }
-	$timer = [Diagnostics.Stopwatch]::StartNew()
-	while ($timer.Elapsed.TotalSeconds -lt 20 -and -not $process.MainWindowHandle -and -not $process.HasExited) { $null = $process.WaitForExit(100); $process.Refresh() }
-	if ($process.HasExited -or -not $process.MainWindowHandle) { throw 'Detached GUI did not remain open after driver exit.' }
-} finally {
-	if (-not $process.HasExited) { $null = $process.CloseMainWindow(); if (-not $process.WaitForExit(4000)) { $process.Kill($true); $process.WaitForExit() } }
-	$process.Dispose()
-}
 $presetsPath = Join-Path $workspace 'CMakePresets.json'
 $presets = Get-Content $presetsPath -Raw | ConvertFrom-Json -AsHashtable
 ($presets.configurePresets | Where-Object name -eq 'windows-ide').binaryDir = '${sourceDir}/custom-ide'
 [IO.File]::WriteAllText($presetsPath, ($presets | ConvertTo-Json -Depth 20))
 $output = & pwsh -NoProfile -File (Join-Path $root 'dd.ps1') ide --project $workspace --json
 if ($LASTEXITCODE -or ($output | ConvertFrom-Json).data.solution -notmatch '[\\/]custom-ide[\\/]') { throw "Declared IDE preset was not honored: $output" }
-Write-Host "PASS: GUI scaffold, two app IDs/output names, both builds, window smoke, persistent launch and custom IDE directory. Fixture: $workspace"
+Write-Host "PASS: GUI scaffold, two app IDs/output names, both builds, window smoke and custom IDE directory. Fixture: $workspace"
 exit 0

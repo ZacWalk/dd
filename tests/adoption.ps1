@@ -59,30 +59,20 @@ if (Test-Path $dependencyFile) { throw 'Application-owned build created managed 
 $source = Join-Path $fixture 'src/main.cpp'
 [IO.File]::WriteAllText($source, @'
 #include <chrono>
+#include <cstdlib>
 #include <thread>
 #include <iostream>
 int main(int argc, char** argv) {
     if (argc > 1) { std::cout << argv[1] << std::endl; }
-    std::this_thread::sleep_for(std::chrono::minutes(5));
+    std::this_thread::sleep_for(std::chrono::seconds(argc > 2 ? std::atoi(argv[2]) : 300));
 }
 '@)
-$launched = Check-DD @('launch','app','--','argument with spaces')
-$process = Get-Process -Id $launched.data.pid -ErrorAction Stop
-try {
-    if ($launched.data.status -ne 'started' -or $process.HasExited) { throw 'Persistent process did not survive dd exit.' }
-    if ($launched.data.executable -notmatch '[\\/]out[\\/]') { throw 'Launch ignored target output paths.' }
-    $timer = [Diagnostics.Stopwatch]::StartNew()
-    $logged = ''
-    while ($timer.Elapsed.TotalSeconds -lt 5 -and -not $logged) {
-        if (Test-Path $launched.data.stdoutLog) {
-            $stream = [IO.File]::Open($launched.data.stdoutLog, 'Open', 'Read', 'ReadWrite')
-            $reader = [IO.StreamReader]::new($stream)
-            try { $logged = $reader.ReadToEnd().Trim() } finally { $reader.Dispose() }
-        }
-        if (-not $logged) { $null = $process.WaitForExit(100) }
-    }
-    if ($logged -ne 'argument with spaces') { throw 'Launch arguments or file-backed stdout were not preserved.' }
-} finally { if (-not $process.HasExited) { $process.Kill($true); $process.WaitForExit() }; $process.Dispose() }
-$null = Check-DD @('run','app','--timeout','1') 1
-Write-Host "PASS: existing-project presets, ownership, focused tests/failures, safe cleanup and detached launch. Fixture: $fixture"
+$removed = Check-DD @('launch','app') 2
+if ($removed.errors[0] -notmatch 'Unknown project command: launch') { throw "Unexpected error for launch: $($removed.errors[0])" }
+$bounded = Check-DD @('run','app','--timeout','1') 1
+if ($bounded.errors[0] -notmatch 'timed out after 1 seconds') { throw 'An explicit timeout did not end the run.' }
+$null = Check-DD @('run','app','--timeout=') 2
+$unbounded = Check-DD @('run','app','--','waited for exit','1')
+if ($unbounded.data.timedOut -or $unbounded.data.stdout.Trim() -ne 'waited for exit') { throw 'An ordinary run did not return the target output.' }
+Write-Host "PASS: existing-project presets, ownership, focused tests/failures, safe cleanup and run timeouts. Fixture: $fixture"
 exit 0

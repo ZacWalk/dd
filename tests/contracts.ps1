@@ -5,16 +5,16 @@ $root = [IO.Path]::GetTempPath()
 $script:DDLogs = [Collections.Generic.List[string]]::new()
 $null = Invoke-DDProcess git @('--version') $root
 if ($script:DDLogs.Count) { throw 'Read-only process created a log.' }
-# The first log a process writes clears dd's logs, JUnit reports and launch output
+# The first log a process writes clears dd's logs and JUnit reports
 # older than two weeks, and nothing else. A temp directory of its own keeps the
 # check away from the caller's real logs even when this script runs by itself.
 $pruneTemp = Join-Path $root ('dd-prune-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $savedTemp = @{ TEMP = $env:TEMP; TMP = $env:TMP; TMPDIR = $env:TMPDIR }
 try {
-    foreach ($folder in @('dd-logs', 'dd-launch', 'dd-logs/sub')) { [IO.Directory]::CreateDirectory((Join-Path $pruneTemp $folder)) | Out-Null }
+    foreach ($folder in @('dd-logs', 'dd-logs/sub')) { [IO.Directory]::CreateDirectory((Join-Path $pruneTemp $folder)) | Out-Null }
     $old = [DateTime]::UtcNow.AddDays(-20)
-    $stale = @('dd-logs/old.log', 'dd-launch/old.stdout.log', 'dd-ctest-old.xml')
-    $kept = @('dd-logs/new.log', 'dd-logs/old.txt', 'dd-logs/sub/old.log', 'dd-launch/old.txt', 'other-old.log', 'dd-ctest-old.txt')
+    $stale = @('dd-logs/old.log', 'dd-ctest-old.xml')
+    $kept = @('dd-logs/new.log', 'dd-logs/old.txt', 'dd-logs/sub/old.log', 'other-old.log', 'dd-ctest-old.txt')
     foreach ($name in $stale + $kept) {
         $path = Join-Path $pruneTemp $name
         [IO.File]::WriteAllText($path, 'x')
@@ -45,4 +45,6 @@ try { $null = Get-DDPath $root '../escape' } catch { $threw = $true }
 if (-not $threw) { throw 'Path traversal accepted.' }
 $options = Read-DDOptions @('run', 'app', '--', 'space value', '--flag', '')
 if ($options.forwarded.Count -ne 3 -or $options.forwarded[0] -ne 'space value' -or $options.forwarded[2] -ne '') { throw 'Argument forwarding changed tokens.' }
-Write-Host 'PASS: read-only logging, grouped diagnostics, human triage rendering, path boundaries and exact argument tokens.'
+$run = Invoke-DDProcess pwsh @('-NoProfile', '-Command', 'Start-Sleep -Milliseconds 100; "finished"; exit 7') $root 0 -AllowFailure
+if ($run.timedOut -or $run.exitCode -ne 7 -or $run.stdout.Trim() -ne 'finished') { throw 'An unbounded process did not return its output and exit code.' }
+Write-Host 'PASS: read-only logging, grouped diagnostics, human triage rendering, path boundaries, exact argument tokens and unbounded process waits.'
